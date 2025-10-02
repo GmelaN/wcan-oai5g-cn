@@ -121,14 +121,14 @@ amf:
   statistics_timer_interval: 20  #in seconds
   emergency_support: false
   served_guami_list:
-    - mcc: 001
-      mnc: 01
+    - mcc: 208
+      mnc: 99
       amf_region_id: 01
       amf_set_id: 001
       amf_pointer: 01
   plmn_support_list:
-    - mcc: 001
-      mnc: 01
+    - mcc: 208
+      mnc: 99
       tac: 0x0001
       nssai:
         - *embb_slice
@@ -196,9 +196,9 @@ smf:
 
 upf:
   support_features:
-    enable_bpf_datapath: no    # If "on": BPF is used as datapath else simpleswitch is used, DEFAULT= off
-    enable_snat: yes           # If "on": Source natting is done for UE, DEFAULT= off
-  remote_n6_gw: 127.0.0.1      # Dummy host since simple-switch does not use N6 GW
+    enable_bpf_datapath: yes    # If "on": BPF is used as datapath else simpleswitch is used, DEFAULT= off
+    #enable_snat: no           # If "on": Source natting is done for UE, DEFAULT= off
+  remote_n6_gw: oai-ext-dn.n6_network      # Dummy host since simple-switch does not use N6 GW
   smfs:
     - host: oai-smf            # To be used for PFCP association in case of no-NRF
   upf_info:
