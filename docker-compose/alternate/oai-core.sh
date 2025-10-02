@@ -103,6 +103,9 @@ get_image_name() {
     oai-ext-dn)
       echo "oaisoftwarealliance/trf-gen-cn5g:latest"
       ;;
+    oai-upf)
+      echo "tariromukute/oai-upf:fib-routing-v2"
+      ;;
     *)
       echo "oaisoftwarealliance/$container:develop"
       ;;
@@ -234,10 +237,13 @@ start_containers() {
         docker run -d --name oai-upf \
           --privileged \
           --cap-add=NET_ADMIN \
+          --cap-add=IPC_LOCK \
           --cap-add=SYS_ADMIN \
+          --ulimit memlock=-1:-1 \
           --cap-drop=ALL \
           --env TZ=Europe/Paris \
           -v "$(pwd)/conf/basic.yaml:/openair-upf/etc/config.yaml" \
+          -v "/sys/fs/bpf:/sys/fs/bpf" \
           --network=name=sbi_network,driver-opt=com.docker.network.endpoint.ifname=sbi \
           --network=name=n3_network,driver-opt=com.docker.network.endpoint.ifname=n3 \
           --network=name=n4_network,driver-opt=com.docker.network.endpoint.ifname=n4 \
@@ -252,15 +258,21 @@ start_containers() {
           --cap-add=SYS_ADMIN \
           --cap-drop=ALL \
           --init \
+          --env EBPF_GW_SETUP=yes \
+          --env EBPF_GW_N6_IP_ADDR=192.168.79.4 \
+          --env GW_SGI_IP_ADDR=192.168.70.139 \
+          --env GW_N3_IP_ADDR=192.168.77.3 \
+          --env UE_IP_ADDRESS_POOL=10.0.0.0/24 \
+          --env N6_UPF_IP_ADDR=192.168.79.2 \
+          --env SGI_DEMO_OAI_ADDR=192.168.70.129 \
+          --network=name=sbi_network,driver-opt=com.docker.network.endpoint.ifname=sbi \
+          --network=name=n3_network,driver-opt=com.docker.network.endpoint.ifname=n3 \
           --network=name=n6_network,driver-opt=com.docker.network.endpoint.ifname=n6 \
-          --ip 192.168.79.4 \
-          --health-cmd='/bin/bash -c "ip r | grep 12.1.1"' \
+          --health-cmd='/bin/bash -c "ip r | grep 10.0.0"' \
           --health-interval=10s \
           --health-timeout=5s \
           --health-retries=5 \
-          --entrypoint /bin/bash \
-          "$image" \
-          -c "ip route add 12.1.1.0/24 via 192.168.79.2 dev n6; trap : SIGTERM SIGINT; sleep infinity & wait" &>/dev/null
+          "$image" &>/dev/null
         ;;
       *)
         image=$(get_image_name "$c")
