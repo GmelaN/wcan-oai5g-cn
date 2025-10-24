@@ -44,6 +44,11 @@ INSERT INTO `SessionManagementSubscriptionData` (`ueid`, `servingPlmnid`, `singl
 Update the UPF configuration to support Ethernet PDU sessions. Edit the `basic_nrf_config_ebpf.yaml` file:
 
 ```yaml
+upf:
+  support_features:
+    enable_bpf_datapath: yes    # If "on": BPF is used as datapath else simpleswitch is used, DEFAULT= off
+    enable_eth_pdu: yes      # If "on": ETHERNET PDU sessions are supported, DEFAULT= off
+
 dnns:
   - dnn: "oai"
     pdu_session_type: "IPV4"
@@ -102,17 +107,60 @@ docker ps
 We'll use the cn5g-tester docker image to verify the Ethernet PDU session functionality. The cn5g-tester will send control plane messages to establish an Ethernet PDU Session and it will send ping packets towards the data network (oai-ext-dn) and wait for responses. Users can replace the tester with an gNB and UE that supports Ethernet PDU sessions.
 
 
-1. Deploy the tester:
+1. Deploy the OAI gNB:
 
-```shell
-docker-compose-host $: docker-compose -f docker-compose-cn5g-tester.yaml up -d
+``` shell
+docker-compose-host $: docker-compose -f docker-compose-oai-rfsim-ebpf.yaml up -d oai-gnb
 ```
 
-2. Run the Ethernet PDU test script within the tester container:
+2. Deploy the OAI UE with Ethernet PDU session configured
 
-```shell
-docker-compose-host $: docker exec -it cn5g-tester /bin/bash -c "python3 eth-pdu.py --gnb_ip=192.168.70.143 --gtp_ip=192.168.71.143 --amf_ip=192.168.70.132"
+``` shell
+docker-compose-host $: docker-compose -f docker-compose-oai-rfsim-ebpf.yaml up -d oai-nr-ue3
 ```
+
+3. First, check that the UE is registered and has Ethernet tap interface:
+
+<!---
+For CI purposes please ignore this line
+``` shell
+docker-compose-host $: sleep 10
+```
+-->
+
+``` shell
+docker-compose-host $: docker exec -it oai-nr-ue3 ip a | grep oaitap_ue0
+```
+
+Install arping
+``` shell
+docker-compose-host $: docker exec -it oai-nr-ue3 apt update -y
+docker-compose-host $: docker exec -it oai-nr-ue3 apt install arping -y
+```
+
+3. Send Ethernet traffic using arping
+
+Assign IP address to tap device on OAI UE
+
+``` shell
+docker-compose-host $: docker exec -it oai-nr-ue3 ip addr add 192.168.72.140/26 dev oaitap_ue0
+```
+
+Set interface UP
+``` shell
+docker-compose-host $: docker exec -it oai-nr-ue3 ip link set dev oaitap_ue0 up
+```
+
+Send ARP ping packets
+```console
+docker-compose-host $: docker exec -it oai-nr-ue3 arping -c 2 -I oaitap_ue0 192.168.72.135
+```
+<!---
+For CI purposes please ignore this line
+``` shell
+docker-compose-host $: docker exec -it oai-nr-ue3 arping -c 2 -I oaitap_ue0 192.168.72.135 > /tmp/oai/ethernet-pdu-sessions/oai-nr-ue3-arping.log 2>&1
+```
+-->
 
 If the test is successful, the script will exit with code 0 and display success messages. Otherwise, it will exit with an error code and display error messages.
 
@@ -127,8 +175,9 @@ If the test is successful, the script will exit with code 0 and display success 
 <!---
 For CI purposes please ignore these lines
 ``` shell
-docker-compose-host $: docker-compose -f docker-compose-cn5g-tester.yaml stop -t 2
-docker-compose-host $: docker-compose -f docker-compose-basic-nrf-ebpf-eth-pdu.yaml stop -t 30
+docker-compose-host $: docker exec -it oai-upf sh -c 'timeout 2s cat /sys/kernel/debug/tracing/trace_pipe || true' > /tmp/oai/ethernet-pdu-sessions/upf-ebpf-trace-pipe.log 2>&1
+docker-compose-host $: docker-compose -f docker-compose-oai-rfsim-ebpf.yaml stop -t 2
+docker-compose-host $: docker-compose -f docker-compose-basic-nrf-ebpf.yaml stop -t 30
 ```
 -->
 
@@ -149,7 +198,8 @@ docker-compose-host $: docker logs oai-udr > /tmp/oai/ethernet-pdu-sessions/udr.
 docker-compose-host $: docker logs oai-udm > /tmp/oai/ethernet-pdu-sessions/udm.log 2>&1
 docker-compose-host $: docker logs oai-ausf > /tmp/oai/ethernet-pdu-sessions/ausf.log 2>&1
 docker-compose-host $: docker logs oai-ext-dn > /tmp/oai/ethernet-pdu-sessions/ext-dn.log 2>&1
-docker-compose-host $: docker logs gnbsim > /tmp/oai/ethernet-pdu-sessions/gnbsim.log 2>&1
+docker-compose-host $: docker logs oai-gnb > /tmp/oai/ethernet-pdu-sessions/oai-gnb.log 2>&1
+docker-compose-host $: docker logs oai-nr-ue3 > /tmp/oai/ethernet-pdu-sessions/oai-nr-ue3.log 2>&1
 ```
 
 ## 8. Undeploy the network functions
@@ -157,7 +207,7 @@ docker-compose-host $: docker logs gnbsim > /tmp/oai/ethernet-pdu-sessions/gnbsi
 ### 8.1. Undeploy the ran emulator
 
 ``` shell
-docker-compose-host $: docker-compose -f docker-compose-cn5g-tester.yaml down -t 0
+docker-compose-host $: docker-compose -f docker-compose-oai-rfsim-ebpf.yaml down -t 0
 ```
 <details>
 <summary>The output will look like this:</summary>
@@ -180,7 +230,7 @@ docker-compose-host $: python3 core-network.py --type stop-basic-ebpf --scenario
 
 ``` console
 [2023-07-13 13:07:54,271] root:DEBUG:  UnDeploying OAI 5G core components....
-[2023-07-13 13:07:54,272] root:DEBUG: docker-compose -f docker-compose-basic-nrf.yaml down -t 0
+[2023-07-13 13:07:54,272] root:DEBUG: docker-compose -f docker-compose-basic-nrf-ebpf.yaml down -t 0
 Removing oai-upf    ...
 Removing oai-smf    ...
 Removing oai-amf    ...

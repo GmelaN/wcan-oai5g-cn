@@ -119,6 +119,8 @@ snssais:
   - &embb_slice2
     sst: 1
     sd: 000001 # in hex
+  - &hmtc_slice1
+    sst: 5
   - &custom_slice
     sst: 222
     sd: 00007B # in hex
@@ -154,6 +156,7 @@ amf:
       nssai:
         - *embb_slice1
         - *embb_slice2
+        - *hmtc_slice1
         - *custom_slice
   supported_integrity_algorithms:
     # - "NIA0"
@@ -196,6 +199,9 @@ smf:
         dnnSmfInfoList:
           - dnn: "default"
           - dnn: "ethernet"
+      - sNssai: *hmtc_slice1
+        dnnSmfInfoList:
+          - dnn: "ethernet"
   local_subscription_infos:
     - single_nssai: *embb_slice1
       dnn: "oai"
@@ -221,6 +227,12 @@ smf:
         5qi: 9
         session_ambr_ul: "50Mbps"
         session_ambr_dl: "100Mbps"
+    - single_nssai: *hmtc_slice1
+      dnn: "ethernet"
+      qos_profile:
+        5qi: 82
+        session_ambr_ul: "10Mbps"
+        session_ambr_dl: "10Mbps"
 
 upf:
   support_features:
@@ -238,6 +250,9 @@ upf:
       - sNssai: *custom_slice
         dnnUpfInfoList:
           - dnn: "default"
+          - dnn: "ethernet"
+      - sNssai: *hmtc_slice1
+        dnnUpfInfoList:
           - dnn: "ethernet"
 
 ## DNN configuration

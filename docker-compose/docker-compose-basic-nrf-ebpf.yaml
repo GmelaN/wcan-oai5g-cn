@@ -123,7 +123,6 @@ services:
             - /sys/kernel/debug/:/sys/kernel/debug/
             - /sys/fs/bpf:/sys/fs/bpf
             - ./conf/basic_nrf_config_ebpf.yaml:/openair-upf/etc/config.yaml
-            - /sys/fs/bpf:/sys/fs/bpf
         environment:
             - TZ=Europe/Paris
         depends_on:
