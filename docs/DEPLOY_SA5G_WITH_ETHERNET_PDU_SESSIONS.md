@@ -26,7 +26,7 @@ The Ethernet PDU session support in OAI 5G Core enables:
 * Proper handling of Ethernet PDU session establishment procedures
 * Support for multiple PDU session types simultaneously (IPv4, IPv6, Ethernet)
 
-![Architecture](images/ethernet-pdu-architecture.png)
+![Architecture](images/5gcn_ethernet_pdu_session.png)
 
 ## 3. Database Configuration
 
