@@ -110,7 +110,7 @@ pipeline {
             }
         }
 
-        stage('Testing whole 5g Core Network Functions') {
+        stage('Testing 5G Core Network Functions') {
             parallel {
                 stage('Testing with COTS-UE') {
                     steps {
@@ -136,6 +136,99 @@ pipeline {
                             script {
                                 copyArtifacts(
                                     projectName: 'OAI-CN5G-COTS-UE-Test',
+                                    filter: '*_results_oai_cn5g*.html',
+                                    selector: lastCompleted()
+                                )
+                            }
+                        }
+                    }
+                }
+                stage('Load Testing') {
+                    steps {
+                        script {
+                            gitlabCommitStatus(name: "Load Testing") {
+                                localStatus = build(
+                                    job: 'OAI-CN5G-Load-Test',
+                                    propagate: false
+                                )
+                                localResult = localStatus.getResult()
+
+                                if (localStatus.resultIsBetterOrEqualTo('SUCCESS')) {
+                                    echo "Load Testing is OK \u2705"
+                                } else {
+                                    failingStages += '\n * OAI-CN5G-Load-Test'
+                                    error "Load Testing is KO \u274C"
+                                }
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            script {
+                                copyArtifacts(
+                                    projectName: 'OAI-CN5G-Load-Test',
+                                    filter: '*_results_oai_cn5g*.html',
+                                    selector: lastCompleted()
+                                )
+                            }
+                        }
+                    }
+                }
+                stage('Robot Test') {
+                    steps {
+                        script {
+                            gitlabCommitStatus(name: "Robot Test") {
+                                localStatus = build(
+                                    job: 'OAI-CN5G-RobotTest',
+                                    propagate: false
+                                )
+                                localResult = localStatus.getResult()
+
+                                if (localStatus.resultIsBetterOrEqualTo('SUCCESS')) {
+                                    echo "Robot Test is OK \u2705"
+                                } else {
+                                    failingStages += '\n * OAI-CN5G-RobotTest'
+                                    error "Robot Test is KO \u274C"
+                                }
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            script {
+                                copyArtifacts(
+                                    projectName: 'OAI-CN5G-RobotTest',
+                                    filter: '*.html',
+                                    selector: lastCompleted()
+                                )
+                            }
+                        }
+                    }
+                }
+                stage('Testing the Tutorials') {
+                    steps {
+                        script {
+                            gitlabCommitStatus(name: "Testing Tutorials") {
+                                localStatus = build(
+                                    job: 'OAI-CN5G-Tutorials-Check',
+                                    propagate: false
+                                )
+                                localResult = localStatus.getResult()
+
+                                if (localStatus.resultIsBetterOrEqualTo('SUCCESS')) {
+                                    echo "Tutorials Test is OK \u2705"
+                                } else {
+                                    failingStages += '\n * OAI-CN5G-Tutorials-Check'
+                                    error "Tutorials Test is KO \u274C"
+                                }
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            script {
+                                copyArtifacts(
+                                    projectName: 'OAI-CN5G-Tutorials-Check',
                                     filter: '*_results_oai_cn5g*.html',
                                     selector: lastCompleted()
                                 )
@@ -173,7 +266,7 @@ pipeline {
             script {
                 // ARCHIVING THE COPIED ARTIFACTS
                 archiveArtifacts(
-                    artifacts: '*_results_oai_cn5g*.html',
+                    artifacts: '*.html',
                 )
             }
         }
