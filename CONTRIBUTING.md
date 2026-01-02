@@ -1,4 +1,4 @@
-# Contributing to OpenAir-CN-5G #
+# Contributing to OpenAir-CN-5G
 
 We want to make contributing to this project as easy and transparent as possible.
 
@@ -15,7 +15,7 @@ Please refer to the steps described on our website: [How to contribute to OAI](h
       * The Continuous Integration automatic process will reject your pull request.
    - All pull requests SHALL have **`develop`** branch as target branch.
 
-## Coding Styles ##
+## Coding Styles
 
 We are using `clang-format` as formatting tool on the C/C++ code.
 
@@ -40,15 +40,57 @@ $ cd myClonedWorkspace/src
 $ clang-format -i theFilesYouWantToFormat
 ```
 
-## License ##
+## License
 
 By contributing to OpenAirInterface, you agree that your contributions will be licensed under the [LICENSE](LICENSE) file in the root directory of this source tree.
 
-## Continuous Integration process ##
+## How to manage your own branch
+
+Before starting work, make sure to create your branch from the latest `develop` branch. Commit your changes as appropriate.
+
+Commit messages should be multi-line. After the initial title line, include a blank line before the commit description. In the commit message, explain why changes are necessary and correct.
+
+Make separate commits for each logical change. This makes your history easier to read and review.
+
+Example:
+
+- Switch to a new Docker registry in the CI
+- Update the FEATURE SET
+
+These are two distinct changes, so each should have its own commit rather than combining them into one.
+
+Use `git commit -S` to sign your commits, ensuring authenticity of your changes. For more details on signing commits in Git, see [this documentation](https://git-scm.com/book/en/v2/Git-Tools-Signing-Your-Work).
+
+If your development takes longer, make sure to synchronize regularly with `origin/develop` using `git rebase`:
+
+```bash
+$ git checkout my-feature-branch
+$ git fetch origin
+$ git rebase -i origin/develop # Use -i only if you need to edit commit history.
+```
+Do not fix up changes later. Instead, rewrite the commit history to make it clear and easy for the reviewer to follow.
+
+Use `git commit --amend` to fix typos or small mistakes in your last commit instead of creating a new commit. This keeps the commit history clean.
+
+After rebasing, push your changes to the remote branch:
+
+```bash
+$ git push origin my-feature-branch --force-with-lease # force with lease let's you only overwrite what you also have locally in origin/my-feature-branch
+```
+
+## Merge Requests
+
+A merge request (MR) can be submitted once the code is stable and ready for review. The purpose is to start the review early enough so that the author can address feedback while the reviewer is evaluating the changes. The smaller a merge request, the easier it is to review and integrate.
+
+Make the merge request (MR) title clear, concise, and descriptive. In the description, include all necessary details such as relevant logs, pcaps, diagrams, or any other supporting information to help reviewers understand the changes. Include relevant references in the MR description, such as related issues, design documents, or other merge requests. Add a reviewer checklist if needed, to highlight key areas to focus on or items that are still pending and need to be addressed.
+
+Reviewers leave comments on code changes (“open comments”) that need to be addressed by the author. In most cases, reviewers prefer to mark open comments as resolved themselves to verify the fixes before closing them. As an author, do not resolve open comments (i.e., do not click the “Resolve thread” button) unless the reviewer explicitly asks you to do so.
+
+## Continuous Integration process
 
 1.  You push your modified code with the new branch onto our [official GitLab repository](https://gitlab.eurecom.fr/oai/cn5g/oai-cn5g-fed).
     -  Please make the name of the branch explicit and short.
-2.  You create a pull request from the [dedicated web page](https://gitlab.eurecom.fr/oai/cn5g/oai-cn5g-fed/-/merge_requests).
+2.  You create a merge request from the [dedicated web page](https://gitlab.eurecom.fr/oai/cn5g/oai-cn5g-fed/-/merge_requests).
     -  The `target` (`base` in the web-page) branch **SHALL be `develop`**.
     -  The `source` (`compare` in the web-page) branch is your branch.
 3.  Our Continuous Integration (CI) process will be triggered automatically on your proposed modified code and will check the validity.
